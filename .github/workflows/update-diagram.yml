@@ -1,0 +1,40 @@
+name: Update Database Diagram
+
+on:
+  push:
+    branches: [ main ] # Or your default branch
+
+jobs:
+  update-diagram:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt # If you have a requirements file
+          # Or install specific packages like pyodbc, pymssql, etc.
+
+      # Step 1: Run your script to generate the .dbml file
+      - name: Generate DBML from Database
+        run: python your_script_name.py # Make sure this outputs a file, e.g., schema.dbml
+
+      # Step 2: Upload to dbdiagram.io using the API
+      - name: Upload DBML to dbdiagram
+        env:
+          API_TOKEN: ${{ secrets.DBDIAGRAM_API_TOKEN }}
+          DIAGRAM_ID: ${{ secrets.DIAGRAM_ID }}
+        run: |
+          curl --location --request PUT "https://api.dbdiagram.io/v1/diagrams/$DIAGRAM_ID" \
+          --header "dbdiagram-access-token: $API_TOKEN" \
+          --header "Content-Type: application/json" \
+          --data "{
+            \"name\": \"My Automated Diagram\",
+            \"content\": $(cat schema.dbml | jq -Rs .)
+          }"
